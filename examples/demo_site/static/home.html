@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Tienda demo · Inicio</title>
+<link rel="stylesheet" href="/demo.css">
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', {ad_storage: 'denied', analytics_storage: 'denied'});
+  dataLayer.push({event: 'page_view', page_type: 'home', site_language: 'es', user: {login_status: 'guest'}});
+</script>
+<script src="/demo-tags.js"></script>
+</head><body>
+<header><a href="/">Tienda demo</a></header>
+<main>
+  <h1>Novedades</h1>
+  <div class="card" data-test="product-card"><a href="/producto/camiseta-basica">Camiseta básica · 19,90 €</a></div>
+  <div class="card" data-test="product-card"><a href="/producto/sudadera-capucha">Sudadera con capucha · 39,90 €</a></div>
+</main>
+<div id="banner">Usamos cookies para analítica y publicidad.
+  <button id="onetrust-accept-btn-handler">Aceptar todo</button>
+  <button id="onetrust-reject-all-handler">Rechazar</button>
+</div>
+<script>
+  function cerrar(){ document.getElementById('banner').classList.add('hidden'); }
+  if (document.cookie.indexOf('demo_consent=') !== -1) cerrar();
+  document.getElementById('onetrust-accept-btn-handler').onclick = function(){
+    gtag('consent', 'update', {ad_storage: 'granted', analytics_storage: 'granted'}); cerrar();
+  };
+  document.getElementById('onetrust-reject-all-handler').onclick = function(){
+    document.cookie = 'demo_consent=denied; path=/'; cerrar();
+  };
+</script>
+</body></html>

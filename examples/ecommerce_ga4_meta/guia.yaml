@@ -1,0 +1,128 @@
+# Guía de expectativas GA4 + Meta Pixel para el proceso de compra.
+version: 1
+nombre: "Spec tracking tienda demo v3.2"
+
+todas_las_paginas:
+  esperado_data_layer:
+    - match: { event: page_view }
+      campos:
+        page_type: { enum: [home, product, cart, checkout, purchase] }
+        site_language: { enum: [es, en] }
+        user.login_status: { enum: [guest, logged_in] }
+        user.email: { regla: prohibido }
+  esperado_eventos_analitica:
+    - vendor: ga4
+      evento: page_view
+      cardinalidad: { min: 1 }
+      parametros:
+        tid: "${env.GA4_ID}"
+        dl: { ref: "${url.actual}" }
+        params.page_type: { ref: "${dl.dataLayer.page_type}" }
+  esperado_pixeles_marketing:
+    - { vendor: meta, evento: PageView, parametros: { id: "${env.META_PIXEL_ID}" } }
+    - { vendor: tiktok, regla: prohibido }   # TikTok aún no contratado
+  esperado_otros:
+    - tipo: pii
+      regla: prohibido
+      patron: "[\\w.+-]+@[\\w-]+\\.[\\w.]+"   # ningún email en claro en URL ni body de vendors
+
+paginas:
+  - paso: home
+    esperado_data_layer:
+      - alias: dl_home
+        match: { event: page_view, page_type: home }
+        campos:
+          user.id: { regla: opcional, regex: "^[0-9a-f]{32}$" }
+
+  - paso: ficha_producto
+    esperado_data_layer:
+      - alias: dl_view_item
+        match: { event: view_item }
+        campos:
+          ecommerce.currency: EUR
+          ecommerce.value: { tipo: number, rango: { min: 0.01 } }
+          ecommerce.items: { longitud: { min: 1, max: 1 } }
+          ecommerce.items[0].item_id: { regex: "^SKU-[0-9]{6}$" }
+          ecommerce.items[0].item_variant: { regla: opcional }
+    esperado_eventos_analitica:
+      - vendor: ga4
+        evento: view_item
+        parametros:
+          items[0].item_id: { ref: "${captura.dl_view_item.ecommerce.items[0].item_id}" }
+          params.currency: EUR
+    esperado_pixeles_marketing:
+      - vendor: meta
+        evento: ViewContent
+        parametros:
+          cd.content_ids: { ref: "${captura.dl_view_item.ecommerce.items[*].item_id}" }
+          cd.content_type: product
+
+  - paso: carrito
+    orden_importa: true            # add_to_cart debe ir antes que view_cart
+    esperado_data_layer:
+      - alias: dl_add_to_cart
+        match: { event: add_to_cart }
+        cardinalidad: { min: 1, max: 1 }
+        campos:
+          ecommerce.items[0].item_variant: M
+          ecommerce.items[0].quantity: { tipo: integer, rango: { min: 1 } }
+      - match: { event: view_cart }
+        campos:
+          ecommerce.value: { ref: "${captura.dl_add_to_cart.ecommerce.value}" }
+    esperado_eventos_analitica:
+      - { vendor: ga4, evento: add_to_cart }
+      - { vendor: ga4, evento: view_cart }
+    esperado_pixeles_marketing:
+      - vendor: meta
+        evento: AddToCart
+        parametros:
+          cd.value: { ref: "${captura.dl_add_to_cart.ecommerce.value}" }
+          cd.currency: EUR
+          eid: { regla: opcional, severidad: warning }   # recomendado para deduplicar con CAPI
+
+  - paso: confirmacion
+    esperado_data_layer:
+      - match: { event: begin_checkout }
+        campos:
+          ecommerce.items: { longitud: { min: 1 } }
+      - alias: dl_purchase
+        match: { event: purchase }
+        cardinalidad: { min: 1, max: 1 }
+        campos:
+          ecommerce.transaction_id: { coincide_con_url_parametro: order }
+          ecommerce.value: { tipo: number, rango: { min: 0.01 } }
+          ecommerce.tax: { tipo: number }
+          ecommerce.shipping: { regla: opcional, tipo: number }
+          ecommerce.items: { para_cada: { item_id: { regex: "^SKU-" }, price: { tipo: number } } }
+    esperado_eventos_analitica:
+      - { vendor: ga4, evento: begin_checkout }
+      - alias: ga4_purchase
+        vendor: ga4
+        evento: purchase
+        cardinalidad: { max: 1 }
+        parametros:
+          params.transaction_id: { ref: "${captura.dl_purchase.ecommerce.transaction_id}" }
+          params.value: { ref: "${captura.dl_purchase.ecommerce.value}" }
+          params.currency: EUR
+    esperado_pixeles_marketing:
+      - { vendor: meta, evento: InitiateCheckout }
+      - vendor: meta
+        evento: Purchase
+        parametros:
+          cd.value: { ref: "${captura.dl_purchase.ecommerce.value}" }
+          cd.currency: EUR
+          eid: { ref: "${captura.ga4_purchase.params.transaction_id}" }   # event_id = transaction_id
+      - vendor: google_ads
+        evento: conversion
+        parametros:
+          label: "${env.GADS_PURCHASE_LABEL}"
+          value: { ref: "${captura.dl_purchase.ecommerce.value}" }
+          oid: { ref: "${captura.dl_purchase.ecommerce.transaction_id}" }
+    esperado_otros:
+      - { tipo: cookie, nombre: _ga, valor: { regex: "^GA1\\." } }
+      - { tipo: cookie, nombre: _fbp }
+      - tipo: request
+        firma: sgtm_meta_capi          # firma custom del catálogo (server-side GTM)
+        parametros:
+          event_name: Purchase
+          event_id: { ref: "${captura.ga4_purchase.params.transaction_id}" }

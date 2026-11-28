@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Tienda demo · Pedido confirmado</title>
+<link rel="stylesheet" href="/demo.css">
+<script>
+  var cart = JSON.parse(localStorage.getItem('demo_cart') || '[]');
+  var total = Math.round(cart.reduce(function(s, i){ return s + i.price * i.quantity; }, 0) * 100) / 100;
+  var order = new URLSearchParams(location.search).get('order');
+  var shipping = 3.95;
+  window.dataLayer = window.dataLayer || [];
+  dataLayer.push({event: 'page_view', page_type: 'purchase', site_language: 'es', user: {login_status: 'guest'}});
+  dataLayer.push({ecommerce: null});
+  dataLayer.push({event: 'purchase', ecommerce: {
+    transaction_id: order, currency: 'EUR', value: Math.round((total + shipping) * 100) / 100,
+    tax: Math.round(total * 0.21 * 100) / 100, shipping: shipping, items: cart
+  }});
+</script>
+<script src="/demo-tags.js"></script>
+</head><body>
+<header><a href="/">Tienda demo</a></header>
+<main><h1>¡Gracias por tu compra!</h1><p>Pedido <b id="order"></b></p></main>
+<script>document.getElementById('order').textContent = order;</script>
+</body></html>

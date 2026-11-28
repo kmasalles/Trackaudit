@@ -1,0 +1,137 @@
+# Catálogo builtin de firmas de vendors.
+# Cada firma: id, nombre, categoria (analitica | marketing | cmp | server_side | tag_manager | otro),
+# match (dominio / path / metodo / parametros: regex), decoder y evento_desde.
+# El orden importa: gana la primera firma que encaja.
+firmas:
+  # ---------------- analítica ----------------
+  - id: ga4
+    nombre: Google Analytics 4
+    categoria: analitica
+    match: { path: "^/g/collect", parametros: { v: "^2$" } }   # cualquier dominio: incluye sGTM
+    decoder: ga4
+  - id: ga4_mp
+    nombre: GA4 Measurement Protocol
+    categoria: analitica
+    match: { dominio: "google-analytics\\.com$", path: "^/(debug/)?mp/collect" }
+    decoder: json
+    evento_desde: events.0.name
+  - id: ua
+    nombre: Universal Analytics
+    categoria: analitica
+    match: { dominio: "google-analytics\\.com$", path: "^/(r/|j/)?collect" }
+    decoder: query
+    evento_desde: t
+  - id: adobe_analytics
+    nombre: Adobe Analytics
+    categoria: analitica
+    match: { path: "/b/ss/" }
+    decoder: adobe
+  - id: adobe_edge
+    nombre: Adobe Experience Platform Edge
+    categoria: analitica
+    match: { dominio: "(adobedc\\.net|edge\\.adobedc\\.net)$", path: "/ee/.*/(interact|collect)" }
+    decoder: json
+    evento_desde: events.0.xdm.eventType
+  - id: hotjar
+    nombre: Hotjar
+    categoria: analitica
+    match: { dominio: "(^|\\.)hotjar\\.(com|io)$" }
+    decoder: query
+  - id: clarity
+    nombre: Microsoft Clarity
+    categoria: analitica
+    match: { dominio: "(^|\\.)clarity\\.ms$" }
+    decoder: query
+  # ---------------- tag managers ----------------
+  - id: gtm
+    nombre: Google Tag Manager
+    categoria: tag_manager
+    match: { dominio: "googletagmanager\\.com$", path: "^/(gtm\\.js|gtag/js|ns\\.html)" }
+    decoder: query
+  - id: adobe_launch
+    nombre: Adobe Launch
+    categoria: tag_manager
+    match: { dominio: "assets\\.adobedtm\\.com$" }
+    decoder: query
+  - id: tealium
+    nombre: Tealium iQ
+    categoria: tag_manager
+    match: { dominio: "tags\\.tiqcdn\\.com$" }
+    decoder: query
+  # ---------------- marketing ----------------
+  - id: meta
+    nombre: Meta Pixel
+    categoria: marketing
+    match: { dominio: "(^|\\.)facebook\\.com$", path: "^/tr/?$" }
+    decoder: meta
+  - id: google_ads
+    nombre: Google Ads
+    categoria: marketing
+    match: { dominio: "(googleadservices\\.com|googleads\\.g\\.doubleclick\\.net|google\\.com)$", path: "^/pagead/(conversion|viewthroughconversion|1p-conversion|1p-user-list)/" }
+    decoder: google_ads
+  - id: floodlight
+    nombre: Floodlight (Campaign Manager / DV360)
+    categoria: marketing
+    match: { dominio: "fls\\.doubleclick\\.net$", path: "^/activity" }
+    decoder: floodlight
+  - id: tiktok
+    nombre: TikTok Pixel
+    categoria: marketing
+    match: { dominio: "analytics\\.tiktok\\.com$", path: "^/api/v2/pixel" }
+    decoder: json
+    evento_desde: event
+  - id: linkedin
+    nombre: LinkedIn Insight Tag
+    categoria: marketing
+    match: { dominio: "(px\\.ads\\.linkedin\\.com|dc\\.ads\\.linkedin\\.com|snap\\.licdn\\.com)$", path: "^/(collect|attribution_trigger|wa)" }
+    decoder: linkedin
+  - id: pinterest
+    nombre: Pinterest Tag
+    categoria: marketing
+    match: { dominio: "ct\\.pinterest\\.com$", path: "^/(v3|user)" }
+    decoder: query
+    evento_desde: event
+  - id: bing_ads
+    nombre: Microsoft Advertising (UET)
+    categoria: marketing
+    match: { dominio: "bat\\.bing\\.com$", path: "^/action" }
+    decoder: query
+    evento_desde: ea
+  - id: snapchat
+    nombre: Snap Pixel
+    categoria: marketing
+    match: { dominio: "tr\\.snapchat\\.com$" }
+    decoder: json
+    evento_desde: event_type
+  - id: x_ads
+    nombre: X (Twitter) Pixel
+    categoria: marketing
+    match: { dominio: "(analytics\\.twitter\\.com|t\\.co|ads-twitter\\.com)$", path: "^/(i/adsct|1/i/adsct)" }
+    decoder: query
+    evento_desde: events
+  - id: criteo
+    nombre: Criteo OneTag
+    categoria: marketing
+    match: { dominio: "(^|\\.)criteo\\.(com|net)$" }
+    decoder: query
+  # ---------------- consent (CMP) ----------------
+  - id: onetrust
+    nombre: OneTrust
+    categoria: cmp
+    match: { dominio: "(cdn\\.cookielaw\\.org|geolocation\\.onetrust\\.com|privacyportal\\.onetrust\\.com)$" }
+    decoder: query
+  - id: cookiebot
+    nombre: Cookiebot
+    categoria: cmp
+    match: { dominio: "(consent|consentcdn)\\.cookiebot\\.(com|eu)$" }
+    decoder: query
+  - id: didomi
+    nombre: Didomi
+    categoria: cmp
+    match: { dominio: "(sdk|api)\\.privacy-center\\.org$" }
+    decoder: query
+  - id: usercentrics
+    nombre: Usercentrics
+    categoria: cmp
+    match: { dominio: "(^|\\.)usercentrics\\.eu$" }
+    decoder: query

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Tienda demo · Carrito</title>
+<link rel="stylesheet" href="/demo.css">
+<script>
+  var cart = JSON.parse(localStorage.getItem('demo_cart') || '[]');
+  var total = cart.reduce(function(s, i){ return s + i.price * i.quantity; }, 0);
+  window.dataLayer = window.dataLayer || [];
+  dataLayer.push({event: 'page_view', page_type: 'cart', site_language: 'es', user: {login_status: 'guest'}});
+  dataLayer.push({ecommerce: null});
+  dataLayer.push({event: 'view_cart', ecommerce: {currency: 'EUR', value: Math.round(total * 100) / 100, items: cart}});
+</script>
+<script src="/demo-tags.js"></script>
+</head><body>
+<header><a href="/">Tienda demo</a></header>
+<main>
+  <h1>Tu carrito</h1>
+  <div id="lineas"></div>
+  <a class="btn" data-test="checkout" href="/checkout">Tramitar pedido</a>
+</main>
+<script>
+  document.getElementById('lineas').innerHTML = cart.map(function(i){
+    return '<div class="card">' + i.item_name + ' · talla ' + i.item_variant + ' · ' + i.price.toFixed(2) + ' €</div>';
+  }).join('');
+</script>
+</body></html>

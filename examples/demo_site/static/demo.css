@@ -1,0 +1,8 @@
+body{font:15px/1.5 system-ui,sans-serif;margin:0;color:#222;background:#fafaf8}
+header{background:#222;color:#fff;padding:12px 24px}header a{color:#fff;text-decoration:none;font-weight:700}
+main{max-width:860px;margin:24px auto;padding:0 16px}
+.card{background:#fff;border:1px solid #ddd;border-radius:8px;padding:16px;margin:12px 0}
+button,.btn{background:#1f5f8b;color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font-size:15px;text-decoration:none;display:inline-block}
+input,select{padding:6px;margin:4px 0 10px;width:100%;max-width:320px;display:block}
+#banner{position:fixed;bottom:0;left:0;right:0;background:#333;color:#fff;padding:16px 24px;display:flex;gap:12px;align-items:center}
+.hidden{display:none !important}
