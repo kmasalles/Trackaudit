@@ -1,0 +1,44 @@
+# Configuración de ejecución del ejemplo e-commerce.
+# Arranca antes la web de demo:  python examples/demo_site/server.py
+proceso: ./proceso.yaml
+guia: ./guia.yaml
+entorno:
+  BASE_URL: http://127.0.0.1:8765
+  GA4_ID: G-DEMO12345
+  META_PIXEL_ID: "712345678901234"
+  GADS_PURCHASE_LABEL: AbC-D_efG-h12_34-567
+
+checks:
+  data_layer: true
+  analytics_events: { activo: true, vendors: [ga4] }
+  marketing_pixels: true
+  consent:
+    activo: true
+    modo: ambos
+  otros: true
+  no_configurado: informar
+  por_paso:
+    confirmacion:
+      otros: { activo: true, severidad_minima: warning }   # cookies/CAPI cuentan como warning, no bloquean
+
+vendors_custom:
+  - id: sgtm_meta_capi
+    nombre: "sGTM → Meta CAPI"
+    categoria: server_side
+    match:
+      dominio: "^sgtm\\.tienda-demo\\.com$"
+      path: "^/capi"
+      metodo: POST
+    decoder: json
+    evento_desde: event_name
+
+captura:
+  screenshot: por_paso
+
+salidas:
+  dir: ./reports/${fecha}_${proceso}
+  html: true
+  json: true
+  sqlite: true
+  consola: resumen
+  fail_on: error

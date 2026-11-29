@@ -1,0 +1,11 @@
+proceso: ./proceso.yaml
+guia: ./guia.yaml
+entorno:
+  BASE_URL: http://127.0.0.1:8765
+  GA4_ID: G-DEMO12345
+  LI_PARTNER_ID: "5551234"
+  LI_CONV_ID: "9876543"
+checks:
+  consent: { activo: true, modo: antes_de_consentir }
+salidas:
+  dir: ./reports/${fecha}_${proceso}

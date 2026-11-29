@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Seguro de hogar · Pide información</title>
+<link rel="stylesheet" href="/demo.css">
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  dataLayer.push({site: 'seguros'});
+  dataLayer.push({event: 'page_view', page: {name: 'seguros:hogar:form', type: 'lead_form'}});
+</script>
+<script src="/demo-tags.js"></script>
+</head><body>
+<header><a href="/seguros/hogar">Seguros demo</a></header>
+<main id="app">
+  <div id="vista-form">
+    <h1>Pide información sobre tu seguro de hogar</h1>
+    <form id="lead">
+      <label>Nombre <input id="nombre" required></label>
+      <label>Teléfono <input id="telefono" required></label>
+      <label>Email <input id="email" type="email" required></label>
+      <label>Código postal <input id="cp" required></label>
+      <label><input id="acepto-privacidad" type="checkbox" required style="display:inline;width:auto"> Acepto la política de privacidad</label>
+      <button type="submit">Quiero que me llaméis</button>
+    </form>
+  </div>
+  <div id="vista-gracias" class="hidden"><h1>¡Gracias! Te llamamos en menos de 24 h.</h1></div>
+</main>
+<div id="banner">Usamos cookies. <button id="cmp-accept">Aceptar</button></div>
+<script>
+  // SPA: el envío no recarga la página ni cambia la URL; solo cambia la vista y el data layer
+  document.getElementById('cmp-accept').onclick = function(){
+    gtag('consent', 'update', {ad_storage: 'granted', analytics_storage: 'granted'});
+    document.getElementById('banner').classList.add('hidden');
+  };
+  var empezado = false;
+  document.getElementById('lead').addEventListener('input', function(){
+    if (empezado) return; empezado = true;
+    dataLayer.push({event: 'form_start', form: {id: 'hogar_contacto'}});
+  });
+  document.getElementById('lead').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var email = document.getElementById('email').value.trim().toLowerCase();
+    crypto.subtle.digest('SHA-256', new TextEncoder().encode(email)).then(function(buf){
+      var hash = Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2, '0'); }).join('');
+      setTimeout(function(){  // simula la respuesta asíncrona del backend
+        document.getElementById('vista-form').classList.add('hidden');
+        document.getElementById('vista-gracias').classList.remove('hidden');
+        dataLayer.push({event: 'generate_lead',
+          form: {id: 'hogar_contacto', status: 'success'},
+          lead: {id: 'L-' + String(Math.floor(1e7 + Math.random() * 9e7)), product: 'hogar'},
+          user: {email_sha256: hash},
+          page: {name: 'seguros:hogar:gracias', type: 'lead_thanks'}});
+      }, 400);
+    });
+  });
+</script>
+</body></html>

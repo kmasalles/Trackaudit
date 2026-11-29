@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ titulo }}</title>
+<style>
+:root{--bg:#f7f7f5;--card:#fff;--ink:#1d1d1b;--muted:#6b6b66;--line:#e3e2dd;--ok:#1f7a4a;--warn:#9a6a00;--err:#b42318;--nc:#1f5f8b;--nv:#8a8a84;--code:#f1f0ec}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#1f1f1d;--ink:#ecebe6;--muted:#a3a29b;--line:#34332f;--ok:#4cc38a;--warn:#e8b33f;--err:#ff6b5e;--nc:#62a8e0;--nv:#8a8a84;--code:#2a2a27}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:24px 24px 8px}h1{font-size:20px;margin:0 0 4px}h2{font-size:17px;margin:0}h3{font-size:14px;margin:18px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.meta{color:var(--muted);font-size:13px}main{padding:8px 24px 48px;max-width:1400px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:16px 0}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.pill{border-radius:999px;padding:2px 10px;font-weight:600;font-size:12px;border:1px solid currentColor}
+.OK{color:var(--ok)}.WARNING{color:var(--warn)}.ERROR,.ERROR_DE_NAVEGACION{color:var(--err)}.NO_CONFIGURADO{color:var(--nc)}.NO_VALIDADO,.NO_EJECUTADO{color:var(--nv)}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--card)}
+td.e{font-weight:700;white-space:nowrap}code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}pre{background:var(--code);padding:8px;border-radius:6px;overflow:auto;max-height:360px;margin:4px 0}
+.v{max-width:360px;word-break:break-all}details summary{cursor:pointer;color:var(--muted)}.scroll{overflow-x:auto}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.toolbar button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px}.toolbar button.on{border-color:var(--ink);font-weight:700}
+.shot{max-width:480px;border:1px solid var(--line);border-radius:6px}a{color:var(--nc)}.vendor{font-weight:600}.kv td:first-child{color:var(--muted);white-space:nowrap}
+.hl{outline:2px solid var(--warn)}
+</style>
+</head>
+<body>
+<header>
+  <h1>{{ titulo }}</h1>
+  <div class="meta">Run {{ sesion.run_id }} · {{ sesion.navegador or '' }} · generado {{ generado }} · exit code {{ exit_code }}</div>
+  <div class="pills">
+    {% for k in ['OK','WARNING','ERROR','ERROR_DE_NAVEGACION','NO_CONFIGURADO','NO_VALIDADO','NO_EJECUTADO'] %}{% if totales[k] %}<span class="pill {{k}}">{{k}} {{ totales[k] }}</span>{% endif %}{% endfor %}
+  </div>
+</header>
+<main>
+  <div class="card">
+    <h2>Resumen por paso</h2>
+    <div class="scroll"><table>
+      <tr><th>#</th><th>Paso</th><th>Navegación</th><th>URL final</th><th class="OK">OK</th><th class="WARNING">WARNING</th><th class="ERROR">ERROR</th><th class="NO_CONFIGURADO">NO_CONF.</th><th class="NO_VALIDADO">NO_VALID.</th><th>DL</th><th>Hits</th></tr>
+      {% for x in pasos %}<tr>
+        <td>{{ loop.index }}</td><td><a href="#paso-{{ x.p.id }}">{{ x.p.nombre }}</a><br><code>{{ x.p.id }}</code></td>
+        <td class="e {{ x.p.estado }}">{{ x.p.estado }}</td><td class="v"><code>{{ x.p.url_final or '' }}</code></td>
+        <td>{{ x.conteo['OK'] or 0 }}</td><td>{{ x.conteo['WARNING'] or 0 }}</td><td>{{ x.conteo['ERROR'] or 0 }}</td><td>{{ x.conteo['NO_CONFIGURADO'] or 0 }}</td><td>{{ x.conteo['NO_VALIDADO'] or 0 }}</td>
+        <td>{{ x.dl|length }}</td><td>{{ x.reqs|map(attribute='hits')|map('length')|sum }}</td>
+      </tr>{% endfor %}
+    </table></div>
+    {% if globales %}<h3>Veredictos globales</h3><table>
+      <tr><th>Estado</th><th>Módulo</th><th>Expectativa</th><th>Mensaje</th><th>Capturado</th></tr>
+      {% for v in globales %}<tr><td class="e {{v.estado}}">{{v.estado}}</td><td>{{v.modulo}}</td><td>{{v.expectativa}}</td><td>{{v.mensaje}}</td><td class="v"><code>{{ v.capturado|fmt }}</code></td></tr>{% endfor %}
+    </table>{% endif %}
+  </div>
+
+  {% for x in pasos %}{% set p = x.p %}
+  <section class="card" id="paso-{{ p.id }}">
+    <h2>{{ loop.index }}. {{ p.nombre }} <code>{{ p.id }}</code> · <span class="{{ p.estado }}">{{ p.estado }}</span></h2>
+    <div class="meta">{{ p.inicio|hora }} → {{ p.fin|hora }} · <code>{{ p.url_final or '' }}</code></div>
+    {% if p.error %}<p class="ERROR">{{ p.error }}</p>{% endif %}
+    <details><summary>Identificador de página</summary><pre>{{ p.identificador|pretty }}</pre></details>
+    {% if p.screenshot %}<details><summary>Captura de pantalla</summary><img class="shot" alt="captura del paso {{ p.id }}" src="data:image/jpeg;base64,{{ p.screenshot }}"></details>{% endif %}
+
+    <h3>Veredictos</h3>
+    <div class="toolbar" data-target="vt-{{ p.id }}">
+      <button class="on" data-f="*">Todos</button>{% for k in ['ERROR','WARNING','OK','NO_CONFIGURADO','NO_VALIDADO'] %}{% if x.conteo[k] %}<button data-f="{{k}}">{{k}} ({{ x.conteo[k] }})</button>{% endif %}{% endfor %}
+    </div>
+    <div class="scroll"><table id="vt-{{ p.id }}">
+      <tr><th>Estado</th><th>Módulo</th><th>Expectativa</th><th>Campo</th><th>Esperado</th><th>Capturado</th><th>Mensaje</th><th>Evidencia</th></tr>
+      {% for v in x.veredictos %}<tr data-e="{{ v.estado }}">
+        <td class="e {{ v.estado }}">{{ v.estado }}</td><td>{{ v.modulo }}</td><td>{{ v.expectativa }}</td><td><code>{{ v.campo or '' }}</code></td>
+        <td class="v"><code>{{ v.esperado|fmt }}</code></td><td class="v"><code>{{ v.capturado|fmt }}</code></td><td>{{ v.mensaje }}</td>
+        <td>{% if v.evidencia %}{% for ev in v.evidencia.split(', ') %}<a href="#{{ ev.replace(':','-') }}" class="ev">{{ ev }}</a> {% endfor %}{% endif %}</td>
+      </tr>{% endfor %}
+    </table></div>
+
+    <h3>Data layer ({{ x.dl|length }})</h3>
+    <div class="scroll"><table>
+      <tr><th>#</th><th>Hora</th><th>Fuente</th><th>Tipo</th><th>Evento</th><th>Payload</th></tr>
+      {% for e in x.dl %}<tr id="dl-{{ e.id }}">
+        <td>{{ e.indice }}</td><td>{{ e.ts|hora }}</td><td>{{ e.fuente }}</td><td>{{ e.tipo }}</td><td><b>{{ e.evento or '' }}</b></td>
+        <td><details><summary><code>{{ (e.datos|fmt)[:140] }}</code></summary><pre>{{ e.datos|pretty }}</pre>{% if e.estado %}<details><summary>Estado acumulado</summary><pre>{{ e.estado|pretty }}</pre></details>{% endif %}</details></td>
+      </tr>{% else %}<tr><td colspan="6" class="meta">Sin pushes en este paso.</td></tr>{% endfor %}
+    </table></div>
+
+    <h3>Requests de vendors ({{ x.reqs|length }}) <span class="meta">· {{ x.otras }} requests más sin clasificar</span></h3>
+    <div class="scroll"><table>
+      <tr><th>Hora</th><th>Vendor</th><th>Categoría</th><th>Evento</th><th>Método</th><th>Status</th><th>Detalle</th></tr>
+      {% for r in x.reqs %}{% for h in (r.hits or [None]) %}<tr id="{{ 'hit-' ~ h.id if h else 'req-' ~ r.id }}">
+        <td>{{ r.ts|hora }}</td><td class="vendor">{{ r.vendor_nombre }}</td><td>{{ r.categoria }}</td><td><b>{{ h.evento if h else '' }}</b></td>
+        <td>{{ r.metodo }}</td><td>{{ r.status or '' }}{% if r.fallo %} <span class="ERROR">{{ r.fallo }}</span>{% endif %}</td>
+        <td><details><summary><code>{{ r.url[:120] }}</code></summary>
+          {% if h %}<table class="kv">{% for k, val in h.datos|aplanar %}<tr><td><code>{{ k }}</code></td><td class="v"><code>{{ val|fmt }}</code></td></tr>{% endfor %}</table>{% endif %}
+          <details><summary>Request cruda</summary><pre>{{ r.metodo }} {{ r.url }}{% if r.post_data %}
+
+{{ r.post_data }}{% endif %}</pre></details>
+        </details></td>
+      </tr>{% endfor %}{% else %}<tr><td colspan="7" class="meta">Ninguna request de vendors en este paso.</td></tr>{% endfor %}
+    </table></div>
+
+    {% if p.cookies %}<details><summary>Cookies al final del paso ({{ p.cookies|length }})</summary><table>
+      <tr><th>Nombre</th><th>Valor</th><th>Dominio</th></tr>
+      {% for c in p.cookies %}<tr><td><code>{{ c.name }}</code></td><td class="v"><code>{{ c.value }}</code></td><td>{{ c.domain }}</td></tr>{% endfor %}
+    </table></details>{% endif %}
+  </section>
+  {% endfor %}
+</main>
+<script>
+document.querySelectorAll('.toolbar').forEach(function(tb){
+  var t=document.getElementById(tb.dataset.target);
+  tb.addEventListener('click',function(ev){
+    var b=ev.target.closest('button'); if(!b) return;
+    tb.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});
+    t.querySelectorAll('tr[data-e]').forEach(function(r){r.style.display=(b.dataset.f==='*'||r.dataset.e===b.dataset.f)?'':'none'});
+  });
+});
+document.querySelectorAll('a.ev').forEach(function(a){
+  a.addEventListener('click',function(){
+    var el=document.querySelector(a.getAttribute('href')); if(!el) return;
+    el.querySelectorAll('details').forEach(function(d){d.open=true});
+    el.classList.add('hl'); setTimeout(function(){el.classList.remove('hl')},2000);
+  });
+});
+</script>
+</body>
+</html>

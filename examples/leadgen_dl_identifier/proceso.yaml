@@ -1,0 +1,34 @@
+# Ejemplo (b): lead generation en 2 pasos. La página es una SPA: el envío del
+# formulario no cambia la URL, así que el paso 2 solo se identifica por el data layer.
+version: 1
+nombre: "Solicitud de información - landing seguros"
+navegador:
+  headless: true
+  bloquear_vendors: true
+settle_ms: 1500
+data_layers: [ { nombre: dataLayer, tipo: gtm } ]
+consentimiento: { accion: aceptar, selector_aceptar: "button#cmp-accept", opcional: true }
+pasos:
+  - id: formulario
+    nombre_paso: "Formulario visible"
+    url_inicial: "${env.BASE_URL}/seguros/hogar"
+    spa: true
+    identificador_pagina:
+      data_layer:
+        fuente: dataLayer
+        ambito: estado
+        condicion: { page.name: "seguros:hogar:form", page.type: lead_form }
+
+  - id: gracias
+    nombre_paso: "Lead enviado"
+    spa: true                       # la URL no cambia: solo el data layer lo confirma
+    acciones:
+      - tipo: rellenar
+        campos: { "#nombre": "QA Test", "#telefono": "600000000", "#email": "${faker.email}", "#cp": "08001" }
+      - { tipo: click, selector: "#acepto-privacidad" }
+      - { tipo: enviar, selector: "form#lead" }
+    identificador_pagina:
+      data_layer:
+        fuente: dataLayer
+        ambito: push
+        condicion: { event: generate_lead, form.status: success }

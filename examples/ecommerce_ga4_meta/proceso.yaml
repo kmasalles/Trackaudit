@@ -1,0 +1,72 @@
+# Ejemplo (a): proceso de e-commerce de 4 pasos sobre la web de demo.
+version: 1
+nombre: "Compra estándar - tienda demo"
+navegador:
+  headless: true
+  viewport: { width: 1366, height: 900 }
+  locale: es-ES
+  headers_extra: { X-QA-Run: "trackaudit" }
+  bloquear_vendors: true        # los hits se capturan pero no salen a Internet
+timeouts: { navegacion_ms: 30000, identificador_ms: 15000, accion_ms: 10000 }
+settle_ms: 1500
+data_layers:
+  - { nombre: dataLayer, tipo: gtm }
+consentimiento:
+  accion: aceptar
+  selector_aceptar: "#onetrust-accept-btn-handler"
+  opcional: true
+pasos:
+  - id: home
+    nombre_paso: "Home"
+    url_inicial: "${env.BASE_URL}/"
+    identificador_pagina:
+      url: { regex: "^https?://[^/]+/?(\\?.*)?$" }
+      data_layer:
+        fuente: dataLayer
+        ambito: push
+        condicion: { event: page_view, page_type: home }
+
+  - id: ficha_producto
+    nombre_paso: "Ficha de producto"
+    acciones:
+      - { tipo: click, selector: "[data-test=product-card] a", nth: 0 }
+    identificador_pagina:
+      url: { template: "/producto/{slug}" }
+      data_layer:
+        fuente: dataLayer
+        ambito: push
+        condicion: { event: view_item }
+
+  - id: carrito
+    nombre_paso: "Añadir y ver carrito"
+    acciones:
+      - { tipo: seleccionar, selector: "#talla", valor: "M" }
+      - { tipo: click, selector: "[data-test=add-to-cart]" }
+      - { tipo: click, selector: "[data-test=minicart-go]" }
+    identificador_pagina:
+      modo: todos
+      url: { regex: "/carrito/?$" }
+      data_layer:
+        fuente: dataLayer
+        ambito: push
+        condicion: { event: view_cart }
+
+  - id: confirmacion
+    nombre_paso: "Checkout y confirmación"
+    acciones:
+      - { tipo: click, selector: "[data-test=checkout]" }
+      - tipo: rellenar
+        campos:
+          "#email": "${faker.email}"
+          "#nombre": "QA Trackaudit"
+          "#direccion": "Calle Falsa 123"
+          "#cp": "28001"
+      - { tipo: click, selector: "input[value=tarjeta_test]" }
+      - { tipo: enviar, selector: "form#checkout" }
+    identificador_pagina:
+      url: { regex: "/pedido/confirmado\\?order=[A-Z0-9-]+" }
+      data_layer:
+        fuente: dataLayer
+        ambito: push
+        condicion: { event: purchase, ecommerce.transaction_id: { regex: "^[A-Z0-9-]+$" } }
+    timeouts: { identificador_ms: 30000 }

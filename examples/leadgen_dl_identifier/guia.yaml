@@ -1,0 +1,46 @@
+version: 1
+nombre: "Spec landing seguros hogar"
+paginas:
+  - paso: formulario
+    esperado_data_layer:
+      - match: { event: page_view }
+        campos:
+          page.name: "seguros:hogar:form"
+          page.type: lead_form
+    esperado_eventos_analitica:
+      - vendor: ga4
+        evento: page_view
+        parametros: { tid: "${env.GA4_ID}" }
+    esperado_pixeles_marketing:
+      - { vendor: meta, evento: PageView }
+      - { vendor: linkedin, evento: pageview, parametros: { pid: "${env.LI_PARTNER_ID}" } }
+
+  - paso: gracias
+    esperado_data_layer:
+      - match: { event: form_start }
+        regla: opcional             # solo si el usuario interactúa antes del submit
+      - alias: dl_lead
+        match: { event: generate_lead }
+        cardinalidad: { min: 1, max: 1 }
+        campos:
+          form.id: hogar_contacto
+          lead.id: { regex: "^L-[0-9]{8}$" }
+          lead.product: hogar
+          user.email: { regla: prohibido }
+          user.email_sha256: { regex: "^[a-f0-9]{64}$" }
+    esperado_eventos_analitica:
+      - { vendor: ga4, evento: form_start, regla: opcional }
+      - vendor: ga4
+        evento: generate_lead
+        parametros:
+          params.lead_id: { ref: "${captura.dl_lead.lead.id}" }
+    esperado_pixeles_marketing:
+      - vendor: meta
+        evento: Lead
+        parametros: { eid: { ref: "${captura.dl_lead.lead.id}" } }
+      - { vendor: linkedin, evento: conversion, parametros: { conversionId: "${env.LI_CONV_ID}" } }
+      - { vendor: google_ads, evento: conversion }
+    esperado_otros:
+      - tipo: pii
+        regla: prohibido
+        patron: "[\\w.+-]+@[\\w-]+\\.[\\w.]+"
