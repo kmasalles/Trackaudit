@@ -1,4 +1,4 @@
-# Ejemplo para copiar en el repositorio de la web: audita el tracking en cada PR
+# Plantilla para copiar en .github/workflows/ del repositorio de la web: audita el tracking en cada PR
 # contra staging y publica el informe HTML como artefacto. El job falla (exit code 1/2)
 # si hay ERROR o ERROR_DE_NAVEGACION.
 name: tracking-audit
@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install "trackaudit @ git+https://github.com/<owner>/trackaudit.git"
+      - run: pip install "trackaudit @ git+https://github.com/kmasalles/Trackaudit.git"
       - run: python -m playwright install --with-deps chromium
       - name: Auditoría de tracking
         env:

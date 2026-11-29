@@ -296,7 +296,7 @@ Salidas por ejecución:
 
 ## Integración en CI
 
-[`.github/workflows/tracking-audit.example.yml`](.github/workflows/tracking-audit.example.yml) es una plantilla para el repositorio de la web: ejecuta la auditoría contra staging en cada PR, sube el informe como artefacto y falla el job si hay errores. [`.github/workflows/ci.yml`](.github/workflows/ci.yml) ejecuta los tests de esta herramienta.
+[`examples/github-actions/tracking-audit.yml`](examples/github-actions/tracking-audit.yml) es una plantilla para copiar en `.github/workflows/` del repositorio de la web: ejecuta la auditoría contra staging en cada PR, sube el informe como artefacto y falla el job si hay errores. [`.github/workflows/ci.yml`](.github/workflows/ci.yml) ejecuta los tests de esta herramienta.
 
 ## Límites conocidos
 
